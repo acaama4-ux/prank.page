@@ -1,37 +1,209 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>System Alert</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shakespeare Voice Lab</title>
 
-    <style>
-        body {
-            background: black;
-            color: #00ff41;
-            font-family: monospace;
-            text-align: center;
-            padding-top: 35vh;
-            margin: 0;
-        }
+<style>
+* { box-sizing: border-box; }
 
-        h1 {
-            font-size: 38px;
-            text-shadow: 0 0 15px #00ff41;
-        }
+body {
+  background: #080808;
+  color: #d5d5d5;
+  font-family: monospace;
+  padding: 20px;
+}
 
-        p {
-            color: white;
-            font-size: 16px;
-        }
-    </style>
+.app {
+  max-width: 600px;
+  margin: auto;
+  border: 1px solid #8c1515;
+  padding: 20px;
+  background: #111;
+  box-shadow: 0 0 25px #60000033;
+}
+
+h1 {
+  color: #b40000;
+  text-align: center;
+  letter-spacing: 3px;
+}
+
+.subtitle {
+  color: #777;
+  text-align: center;
+}
+
+textarea, select {
+  width: 100%;
+  background: #050505;
+  color: #ddd;
+  border: 1px solid #444;
+  padding: 12px;
+  font-family: monospace;
+  margin: 10px 0;
+}
+
+textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+label {
+  display: block;
+  margin-top: 15px;
+  color: #aaa;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #b40000;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  background: #650000;
+  color: white;
+  border: 1px solid #aa2222;
+  font-family: monospace;
+  font-size: 15px;
+}
+
+button:active {
+  background: #990000;
+}
+
+#status {
+  color: #bb3333;
+  margin-top: 15px;
+  text-align: center;
+}
+
+.footer {
+  color: #555;
+  text-align: center;
+  margin-top: 20px;
+  font-size: 11px;
+}
+</style>
 </head>
 
 <body>
 
-    <h1>YOU'VE BEEN HACKED</h1>
-    <p>(JK) Just Kidding!</p>
+<div class="app">
+
+<h1>VOICE LAB</h1>
+<div class="subtitle">SHAKESPEARE • DARK NARRATOR</div>
+
+<label>Text to speak</label>
+
+<textarea id="text">To be, or not to be, that is the question.
+The night is dark, but my soul shall not surrender.
+I stand alone beneath the stars.</textarea>
+
+<label>Voice</label>
+<select id="voice"></select>
+
+<label>Speed: <span id="speedValue">0.85</span></label>
+<input id="speed" type="range"
+min="0.5" max="1.3" step="0.05" value="0.85">
+
+<label>Pitch: <span id="pitchValue">0.65</span></label>
+<input id="pitch" type="range"
+min="0.3" max="1.5" step="0.05" value="0.65">
+
+<button onclick="speakText()">▶ SPEAK</button>
+<button onclick="stopText()">■ STOP</button>
+
+<div id="status">SYSTEM READY</div>
+
+<div class="footer">
+SYNTHETIC VOICE • NOT A REAL PERSON
+</div>
+
+</div>
+
+<script>
+const voiceSelect = document.getElementById("voice");
+const speed = document.getElementById("speed");
+const pitch = document.getElementById("pitch");
+const statusText = document.getElementById("status");
+
+function loadVoices() {
+  const voices = speechSynthesis.getVoices();
+  voiceSelect.innerHTML = "";
+
+  voices.forEach((voice, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    voiceSelect.appendChild(option);
+  });
+
+  const english = voices.findIndex(v =>
+    v.lang.toLowerCase().startsWith("en")
+  );
+
+  if (english >= 0) voiceSelect.value = english;
+}
+
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+speed.oninput = () => {
+  document.getElementById("speedValue").textContent = speed.value;
+};
+
+pitch.oninput = () => {
+  document.getElementById("pitchValue").textContent = pitch.value;
+};
+
+function speakText() {
+  stopText();
+
+  const text = document.getElementById("text").value.trim();
+
+  if (!text) {
+    statusText.textContent = "NO TEXT INPUT";
+    return;
+  }
+
+  const speech = new SpeechSynthesisUtterance(text);
+  const voices = speechSynthesis.getVoices();
+  const selected = voices[voiceSelect.value];
+
+  if (selected) speech.voice = selected;
+
+  speech.lang = selected ? selected.lang : "en-US";
+  speech.rate = Number(speed.value);
+  speech.pitch = Number(pitch.value);
+  speech.volume = 1;
+
+  speech.onstart = () => {
+    statusText.textContent = "VOICE TRANSMITTING...";
+  };
+
+  speech.onend = () => {
+    statusText.textContent = "TRANSMISSION COMPLETE";
+  };
+
+  speech.onerror = () => {
+    statusText.textContent = "VOICE ERROR";
+  };
+
+  speechSynthesis.speak(speech);
+}
+
+function stopText() {
+  speechSynthesis.cancel();
+  statusText.textContent = "VOICE STOPPED";
+}
+</script>
 
 </body>
 </html>
+
