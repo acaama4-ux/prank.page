@@ -1,209 +1,127 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shakespeare Voice Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Voice Studio</title>
 
 <style>
-* { box-sizing: border-box; }
-
 body {
-  background: #080808;
-  color: #d5d5d5;
-  font-family: monospace;
-  padding: 20px;
+  background: #10131b;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 25px;
 }
 
-.app {
-  max-width: 600px;
+.container {
+  max-width: 450px;
   margin: auto;
-  border: 1px solid #8c1515;
-  padding: 20px;
-  background: #111;
-  box-shadow: 0 0 25px #60000033;
+  background: #1c2230;
+  padding: 22px;
+  border-radius: 18px;
 }
 
-h1 {
-  color: #b40000;
-  text-align: center;
-  letter-spacing: 3px;
-}
-
-.subtitle {
-  color: #777;
-  text-align: center;
-}
-
-textarea, select {
+textarea, select, button {
   width: 100%;
-  background: #050505;
-  color: #ddd;
-  border: 1px solid #444;
-  padding: 12px;
-  font-family: monospace;
-  margin: 10px 0;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 10px;
+  border: none;
 }
 
 textarea {
-  min-height: 140px;
-  resize: vertical;
+  height: 130px;
+  background: #10131b;
+  color: white;
+}
+
+button {
+  background: #5865f2;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.stop {
+  background: #d94343;
 }
 
 label {
   display: block;
   margin-top: 15px;
-  color: #aaa;
-}
-
-input[type="range"] {
-  width: 100%;
-  accent-color: #b40000;
-}
-
-button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 10px;
-  background: #650000;
-  color: white;
-  border: 1px solid #aa2222;
-  font-family: monospace;
-  font-size: 15px;
-}
-
-button:active {
-  background: #990000;
-}
-
-#status {
-  color: #bb3333;
-  margin-top: 15px;
-  text-align: center;
-}
-
-.footer {
-  color: #555;
-  text-align: center;
-  margin-top: 20px;
-  font-size: 11px;
+  text-align: left;
 }
 </style>
 </head>
 
 <body>
+<div class="container">
+<h1>🎙️ Voice Studio</h1>
+<p>Text-to-Speech Generator</p>
 
-<div class="app">
+<textarea id="text" placeholder="Masukkan teks yang ingin diucapkan..."></textarea>
 
-<h1>VOICE LAB</h1>
-<div class="subtitle">SHAKESPEARE • DARK NARRATOR</div>
-
-<label>Text to speak</label>
-
-<textarea id="text">To be, or not to be, that is the question.
-The night is dark, but my soul shall not surrender.
-I stand alone beneath the stars.</textarea>
-
-<label>Voice</label>
+<label>Pilih suara perangkat:</label>
 <select id="voice"></select>
 
-<label>Speed: <span id="speedValue">0.85</span></label>
+<label>Kecepatan</label>
 <input id="speed" type="range"
-min="0.5" max="1.3" step="0.05" value="0.85">
+min="0.6" max="1.5" step="0.1" value="0.9">
 
-<label>Pitch: <span id="pitchValue">0.65</span></label>
+<label>Pitch</label>
 <input id="pitch" type="range"
-min="0.3" max="1.5" step="0.05" value="0.65">
+min="0.5" max="1.5" step="0.1" value="0.8">
 
-<button onclick="speakText()">▶ SPEAK</button>
-<button onclick="stopText()">■ STOP</button>
-
-<div id="status">SYSTEM READY</div>
-
-<div class="footer">
-SYNTHETIC VOICE • NOT A REAL PERSON
-</div>
-
+<button onclick="speak()">▶ GENERATE VOICE</button>
+<button class="stop" onclick="stopVoice()">■ STOP</button>
 </div>
 
 <script>
 const voiceSelect = document.getElementById("voice");
-const speed = document.getElementById("speed");
-const pitch = document.getElementById("pitch");
-const statusText = document.getElementById("status");
+let voices = [];
 
 function loadVoices() {
-  const voices = speechSynthesis.getVoices();
+  voices = speechSynthesis.getVoices();
   voiceSelect.innerHTML = "";
 
   voices.forEach((voice, index) => {
     const option = document.createElement("option");
     option.value = index;
-    option.textContent = voice.name + " (" + voice.lang + ")";
+    option.textContent =
+      voice.name + " (" + voice.lang + ")";
     voiceSelect.appendChild(option);
   });
-
-  const english = voices.findIndex(v =>
-    v.lang.toLowerCase().startsWith("en")
-  );
-
-  if (english >= 0) voiceSelect.value = english;
 }
 
-speechSynthesis.onvoiceschanged = loadVoices;
 loadVoices();
+speechSynthesis.onvoiceschanged = loadVoices;
 
-speed.oninput = () => {
-  document.getElementById("speedValue").textContent = speed.value;
-};
+function speak() {
+  const text = document.getElementById("text").value;
 
-pitch.oninput = () => {
-  document.getElementById("pitchValue").textContent = pitch.value;
-};
-
-function speakText() {
-  stopText();
-
-  const text = document.getElementById("text").value.trim();
-
-  if (!text) {
-    statusText.textContent = "NO TEXT INPUT";
+  if (!text.trim()) {
+    alert("Masukkan teks terlebih dahulu!");
     return;
   }
 
-  const speech = new SpeechSynthesisUtterance(text);
-  const voices = speechSynthesis.getVoices();
-  const selected = voices[voiceSelect.value];
+  speechSynthesis.cancel();
 
-  if (selected) speech.voice = selected;
+  const utterance = new SpeechSynthesisUtterance(text);
 
-  speech.lang = selected ? selected.lang : "en-US";
-  speech.rate = Number(speed.value);
-  speech.pitch = Number(pitch.value);
-  speech.volume = 1;
+  utterance.voice = voices[voiceSelect.value];
+  utterance.rate = Number(document.getElementById("speed").value);
+  utterance.pitch = Number(document.getElementById("pitch").value);
+  utterance.lang = utterance.voice?.lang || "en-US";
 
-  speech.onstart = () => {
-    statusText.textContent = "VOICE TRANSMITTING...";
-  };
-
-  speech.onend = () => {
-    statusText.textContent = "TRANSMISSION COMPLETE";
-  };
-
-  speech.onerror = () => {
-    statusText.textContent = "VOICE ERROR";
-  };
-
-  speechSynthesis.speak(speech);
+  speechSynthesis.speak(utterance);
 }
 
-function stopText() {
+function stopVoice() {
   speechSynthesis.cancel();
-  statusText.textContent = "VOICE STOPPED";
 }
 </script>
-
 </body>
 </html>
-
